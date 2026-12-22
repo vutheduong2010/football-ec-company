@@ -114,7 +114,7 @@ export function AppShell() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-white/8 bg-ink-950/92 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden"
         aria-label="Điều hướng di động"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+        <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
           {navigation.map((item) => {
             const Icon = item.icon
             return (

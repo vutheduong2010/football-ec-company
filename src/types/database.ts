@@ -141,6 +141,44 @@ export type Database = {
     }
     Views: Record<string, never>
     Functions: {
+      get_vote_elections: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_vote_session: { Args: { p_election_id: string; p_token: string }; Returns: Json }
+      create_vote_election: {
+        Args: { p_title: string; p_candidate_ids: string[]; p_target_votes: number | null }
+        Returns: string
+      }
+      open_vote_election: { Args: { p_election_id: string }; Returns: string }
+      close_vote_round: {
+        Args: { p_election_id: string; p_reason?: string | null }
+        Returns: boolean
+      }
+      reopen_vote_round: { Args: { p_election_id: string }; Returns: boolean }
+      start_vote_runoff: { Args: { p_election_id: string }; Returns: string }
+      publish_vote_election: {
+        Args: { p_election_id: string; p_joint?: boolean }
+        Returns: boolean
+      }
+      reset_vote_claim: {
+        Args: { p_election_id: string; p_player_id: string }
+        Returns: boolean
+      }
+      cancel_vote_election: {
+        Args: { p_election_id: string; p_reason: string }
+        Returns: boolean
+      }
+      claim_vote_identity: {
+        Args: { p_election_id: string; p_player_id: string }
+        Returns: string
+      }
+      cast_vote: {
+        Args: {
+          p_election_id: string
+          p_round_id: string
+          p_token: string
+          p_candidate_player_id: string
+        }
+        Returns: boolean
+      }
       is_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean

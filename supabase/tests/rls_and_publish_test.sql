@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(48);
 
 insert into auth.users (
   id,
@@ -235,12 +235,17 @@ select is(
   1::bigint,
   'authenticated viewer can read live draw state'
 );
-select throws_ok(
+select lives_ok(
   $$update public.live_draw_state set state = '{"version":1}'::jsonb where id = 1$$,
-  '42501',
-  null,
-  'authenticated viewer cannot update live draw state'
+  'authenticated viewer update is filtered by RLS'
 );
+reset role;
+select is(
+  (select state ? 'selectedPlayerIds' from public.live_draw_state where id = 1),
+  true,
+  'authenticated viewer did not change live draw state'
+);
+set local role authenticated;
 select throws_ok(
   $$select public.publish_draw(
     'Denied publish',
@@ -460,6 +465,7 @@ select is(
 );
 
 reset role;
+select set_config('football_ec.allow_result_update', 'off', true);
 select throws_ok(
   $$update public.draw_sessions
     set title = 'Mutated history'

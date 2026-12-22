@@ -8,6 +8,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { PlayersPage } from './pages/PlayersPage'
 import { ResultDetailPage } from './pages/ResultDetailPage'
 import { ResultsPage } from './pages/ResultsPage'
+import { VotePage } from './pages/VotePage'
 
 export function App() {
   return (
@@ -18,6 +19,7 @@ export function App() {
         <Route path="draw" element={<DrawPage />} />
         <Route path="results" element={<ResultsPage />} />
         <Route path="results/:id" element={<ResultDetailPage />} />
+        <Route path="vote" element={<VotePage />} />
         <Route path="admin/login" element={<LoginPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

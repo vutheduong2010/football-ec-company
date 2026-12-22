@@ -73,7 +73,17 @@ Migration `202611150005_live_draw_room.sql` tạo trạng thái chia đội tr�
 
 Migration `202611180001_player_avatars.sql` thêm đường dẫn avatar cho cầu thủ và snapshot kết quả, đồng thời tạo bucket public `player-avatars` giới hạn 5 MB với quyền upload/xóa chỉ dành cho admin.
 
+Migration `202612220001_player_voting_foundation.sql` là Phase 1 của mục Bình chọn: snapshot cử tri/ứng viên, nhận tên bằng transaction, token phiên, một phiếu mỗi cử tri mỗi vòng, cấm tự vote, đóng/mở lại/hủy đợt và audit. Không cấp quyền đọc trực tiếp bảng phiếu hoặc token cho `anon`/`authenticated`; chỉ dùng RPC đã kiểm tra quyền. Chạy `npx supabase test db` trên Supabase local để kiểm tra.
+
+Migration `202612220002_vote_read_api.sql` là Phase 2: cung cấp RPC đọc danh sách đợt, ứng viên, trạng thái nhận tên và tổng tiến độ, cùng RPC khôi phục phiên của chính thành viên bằng token. API không trả số phiếu theo ứng viên trước khi công bố. Giao diện nằm ở `/vote`.
+
 RLS là lớp bảo mật thật. `isAdmin` trong React chỉ dùng để điều chỉnh UX.
+
+Migration `202612220003_vote_results.sql` hoàn tất Phase 3 bình chọn. Admin đóng vòng rồi xác nhận công bố người thắng, mở vòng phụ hoặc công bố đồng giải theo quyết định do database tính. Vòng phụ chỉ gồm người đồng dẫn đầu; họ không thể bỏ phiếu trong vòng đó. `get_vote_elections()` chỉ trả số phiếu từng ứng viên và lịch sử các vòng khi trạng thái đã `published`; trước đó cả admin và viewer đều không nhận được bảng tổng hợp phiếu. RPC `start_vote_runoff` và `publish_vote_election` kiểm tra quyền admin, khóa đợt trong transaction và ghi audit. Khi không còn cử tri cho vòng phụ, admin có thể chọn đồng giải hoặc hủy đợt.
+
+Migration `202612220004_vote_joint_decision.sql` bắt buộc lựa chọn đồng giải phải là `true` rõ ràng; giá trị `null` không được bỏ qua nhánh xác nhận.
+
+Triển khai production cho mục Bình chọn theo đúng thứ tự migration `001`, `002`, `003`, `004`, sau đó deploy frontend. Trước khi áp dụng production, chạy `npx supabase test db` trên local và kiểm tra mục Bình chọn bằng admin lẫn viewer. Không dùng `db reset` trên production.
 
 ## 6. Kiểm tra trước khi dùng production
 
