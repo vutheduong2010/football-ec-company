@@ -10,6 +10,7 @@ import {
   Search,
   ShieldCheck,
   Trophy,
+  Trash2,
   Users,
   Vote,
 } from 'lucide-react'
@@ -29,6 +30,7 @@ import {
   clearVoteToken,
   closeVoteRound,
   createVoteElection,
+  deleteVoteElection,
   getSavedVoteToken,
   listVoteElections,
   openVoteElection,
@@ -60,6 +62,8 @@ function voteErrorMessage(error: unknown) {
     return 'Chức năng Bình chọn chưa được cài trên Supabase đang kết nối. Cần áp dụng các migration Bình chọn trước khi sử dụng.'
   if (message.includes('Admin access required'))
     return 'Tài khoản này không có quyền quản trị bình chọn.'
+  if (message.includes('Only a cancelled or published election can be deleted'))
+    return 'Chỉ có thể xóa đợt đã hủy hoặc đã công bố. Vui lòng tải lại trang để kiểm tra trạng thái mới nhất.'
   if (message.includes('This identity is unavailable'))
     return 'Tên này đã được nhận. Hãy báo admin để kiểm tra trực tiếp.'
   if (message.includes('Invalid voting session'))
@@ -396,6 +400,21 @@ export function VotePage() {
     }
   }
 
+  const removeElection = (target: VoteElection) => {
+    const published = target.status === 'published'
+    const confirmation = published
+      ? `Xóa vĩnh viễn kết quả đã công bố "${target.title}" cùng toàn bộ phiếu và lịch sử các vòng? Không thể khôi phục.`
+      : `Xóa vĩnh viễn đợt đã hủy "${target.title}" cùng tất cả phiếu? Không thể khôi phục.`
+    if (!window.confirm(confirmation)) return
+    void act(
+      async () => {
+        await deleteVoteElection(target.id)
+        clearVoteToken(target.id)
+      },
+      published ? 'Đã xóa kết quả bình chọn đã công bố.' : 'Đã xóa đợt bình chọn đã hủy.',
+    )
+  }
+
   const createElection = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!isAdmin || !title.trim() || chosenCandidates.length < 2) return
@@ -564,6 +583,16 @@ export function VotePage() {
                 </Card>
 
                 <PublishedVoteResults election={election} playerById={playerById} />
+                {isAdmin && election.status === 'published' && (
+                  <Button
+                    variant="danger"
+                    className="w-full sm:w-auto"
+                    disabled={isBusy}
+                    onClick={() => removeElection(election)}
+                  >
+                    <Trash2 className="size-4" /> Xóa kết quả đã công bố
+                  </Button>
+                )}
 
                 {election.status === 'draft' ? (
                   <Card className="p-6">
@@ -584,7 +613,19 @@ export function VotePage() {
                     </div>
                   </Card>
                 ) : election.status === 'cancelled' ? (
-                  <Notice tone="warning">Đợt này đã hủy. Phiếu sẽ không được công bố.</Notice>
+                  <div className="space-y-3">
+                    <Notice tone="warning">Đợt này đã hủy. Phiếu sẽ không được công bố.</Notice>
+                    {isAdmin && (
+                      <Button
+                        variant="danger"
+                        className="w-full sm:w-auto"
+                        disabled={isBusy}
+                        onClick={() => removeElection(election)}
+                      >
+                        <Trash2 className="size-4" /> Xóa đợt đã hủy
+                      </Button>
+                    )}
+                  </div>
                 ) : election.status === 'open' && !session ? (
                   <Card className="p-5 sm:p-7">
                     <div className="flex items-start gap-3">

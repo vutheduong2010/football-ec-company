@@ -83,7 +83,13 @@ Migration `202612220003_vote_results.sql` hoàn tất Phase 3 bình chọn. Admi
 
 Migration `202612220004_vote_joint_decision.sql` bắt buộc lựa chọn đồng giải phải là `true` rõ ràng; giá trị `null` không được bỏ qua nhánh xác nhận.
 
-Triển khai production cho mục Bình chọn theo đúng thứ tự migration `001`, `002`, `003`, `004`, sau đó deploy frontend. Trước khi áp dụng production, chạy `npx supabase test db` trên local và kiểm tra mục Bình chọn bằng admin lẫn viewer. Không dùng `db reset` trên production.
+Migration `202612220005_delete_cancelled_vote.sql` bổ sung RPC chỉ cho admin xóa vĩnh viễn đợt `cancelled` cùng phiếu và dữ liệu liên quan, đồng thời giữ bản ghi xóa tối thiểu trong `private.vote_deletion_audit`. Viewer không được gọi RPC hoặc đọc audit.
+
+Migration `202612220006_delete_cancelled_vote_order.sql` điều chỉnh thứ tự xóa trong RPC để các bảng vòng/phiếu được dọn trước các snapshot ứng viên. Cần áp dụng cùng migration `005` trước khi dùng chức năng xóa.
+
+Migration `202612220007_delete_published_vote.sql` mở rộng RPC thành `delete_vote_election`: admin có thể xóa đợt `cancelled` hoặc `published` sau xác nhận, còn đợt `draft`/`open`/`closed` bị từ chối. Khi xóa đợt đã công bố, RPC dọn người thắng, phiếu và vòng trước khi xóa đợt; audit riêng ghi trạng thái trước khi xóa. Ba migration `005`–`007` đã áp dụng lên production.
+
+Triển khai một môi trường mới cho mục Bình chọn theo đúng thứ tự migration `001`–`007`, sau đó deploy frontend. Trước khi áp dụng migration, chạy `npx supabase test db` trên local và kiểm tra mục Bình chọn bằng admin lẫn viewer. Không dùng `db reset` trên production.
 
 ## 6. Kiểm tra trước khi dùng production
 

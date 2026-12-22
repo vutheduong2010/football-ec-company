@@ -8,6 +8,7 @@ import {
   castVote,
   claimVoteIdentity,
   createVoteElection,
+  deleteVoteElection,
   listVoteElections,
   publishVoteElection,
   readVoteSession,
@@ -25,6 +26,7 @@ vi.mock('../features/vote/voteService', async (importOriginal) => {
     claimVoteIdentity: vi.fn(),
     castVote: vi.fn(),
     createVoteElection: vi.fn(),
+    deleteVoteElection: vi.fn(),
     readVoteSession: vi.fn(),
     publishVoteElection: vi.fn(),
     startVoteRunoff: vi.fn(),
@@ -97,6 +99,7 @@ describe('VotePage', () => {
     vi.mocked(claimVoteIdentity).mockResolvedValue('a'.repeat(64))
     vi.mocked(castVote).mockResolvedValue(undefined)
     vi.mocked(createVoteElection).mockResolvedValue('new-vote')
+    vi.mocked(deleteVoteElection).mockResolvedValue(undefined)
     vi.mocked(readVoteSession).mockResolvedValue(null)
     vi.mocked(publishVoteElection).mockResolvedValue(undefined)
     vi.mocked(startVoteRunoff).mockResolvedValue(undefined)
@@ -234,6 +237,31 @@ describe('VotePage', () => {
     expect(screen.getByText('2 phiếu')).toBeVisible()
     expect(screen.getByText('0 phiếu')).toBeVisible()
     expect(screen.queryByText('Quản trị bình chọn')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xóa kết quả đã công bố' })).not.toBeInTheDocument()
+  })
+
+  it('admin xóa được kết quả đã công bố sau khi xác nhận', async () => {
+    vi.mocked(useAuth).mockReturnValue({ isAdmin: true, isConfigured: true } as ReturnType<
+      typeof useAuth
+    >)
+    vi.mocked(listVoteElections)
+      .mockResolvedValueOnce([
+        {
+          ...election,
+          status: 'published',
+          roundStatus: 'closed',
+          winners: [{ playerId: 'player-1', name: 'Minh' }],
+        },
+      ])
+      .mockResolvedValue([])
+    const user = userEvent.setup()
+    render(<VotePage />)
+    await user.click(await screen.findByRole('button', { name: 'Xóa kết quả đã công bố' }))
+    await waitFor(() => expect(deleteVoteElection).toHaveBeenCalledWith('vote-1'))
+    expect(window.confirm).toHaveBeenCalledWith(
+      expect.stringContaining('Xóa vĩnh viễn kết quả đã công bố'),
+    )
+    expect(await screen.findByText('Chưa có đợt bình chọn')).toBeVisible()
   })
 
   it('admin chooses a runoff for a closed three-way tie', async () => {
@@ -253,5 +281,44 @@ describe('VotePage', () => {
     render(<VotePage />)
     await user.click(await screen.findByRole('button', { name: 'Mở vòng phụ' }))
     await waitFor(() => expect(startVoteRunoff).toHaveBeenCalledWith('vote-1'))
+  })
+
+  it('viewer không có nút xóa đợt đã hủy', async () => {
+    vi.mocked(listVoteElections).mockResolvedValue([
+      { ...election, status: 'cancelled', roundStatus: 'closed' },
+    ])
+    render(<VotePage />)
+    expect(await screen.findByText('Đợt này đã hủy. Phiếu sẽ không được công bố.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Xóa đợt đã hủy' })).not.toBeInTheDocument()
+  })
+
+  it('admin xác nhận xóa đợt đã hủy và danh sách được cập nhật', async () => {
+    vi.mocked(useAuth).mockReturnValue({ isAdmin: true, isConfigured: true } as ReturnType<
+      typeof useAuth
+    >)
+    vi.mocked(listVoteElections)
+      .mockResolvedValueOnce([{ ...election, status: 'cancelled', roundStatus: 'closed' }])
+      .mockResolvedValue([])
+    localStorage.setItem('football-ec-vote-session:vote-1', 'a'.repeat(64))
+    const user = userEvent.setup()
+    render(<VotePage />)
+    await user.click(await screen.findByRole('button', { name: 'Xóa đợt đã hủy' }))
+    await waitFor(() => expect(deleteVoteElection).toHaveBeenCalledWith('vote-1'))
+    expect(await screen.findByText('Chưa có đợt bình chọn')).toBeVisible()
+    expect(localStorage.getItem('football-ec-vote-session:vote-1')).toBeNull()
+  })
+
+  it('không xóa đợt khi admin hủy hộp xác nhận', async () => {
+    vi.mocked(useAuth).mockReturnValue({ isAdmin: true, isConfigured: true } as ReturnType<
+      typeof useAuth
+    >)
+    vi.mocked(listVoteElections).mockResolvedValue([
+      { ...election, status: 'cancelled', roundStatus: 'closed' },
+    ])
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const user = userEvent.setup()
+    render(<VotePage />)
+    await user.click(await screen.findByRole('button', { name: 'Xóa đợt đã hủy' }))
+    expect(deleteVoteElection).not.toHaveBeenCalled()
   })
 })

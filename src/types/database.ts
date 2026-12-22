@@ -166,6 +166,7 @@ export type Database = {
         Args: { p_election_id: string; p_reason: string }
         Returns: boolean
       }
+      delete_vote_election: { Args: { p_election_id: string }; Returns: boolean }
       claim_vote_identity: {
         Args: { p_election_id: string; p_player_id: string }
         Returns: string

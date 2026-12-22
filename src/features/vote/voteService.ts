@@ -121,6 +121,13 @@ export async function cancelVoteElection(electionId: string, reason: string) {
   if (error) throw error
 }
 
+export async function deleteVoteElection(electionId: string) {
+  const { error } = await requireSupabase().rpc('delete_vote_election', {
+    p_election_id: electionId,
+  })
+  if (error) throw error
+}
+
 export async function claimVoteIdentity(electionId: string, playerId: string) {
   const { data, error } = await requireSupabase().rpc('claim_vote_identity', {
     p_election_id: electionId,
@@ -160,5 +167,9 @@ export function saveVoteToken(electionId: string, token: string) {
 }
 
 export function clearVoteToken(electionId: string) {
-  localStorage.removeItem(tokenKey(electionId))
+  try {
+    localStorage.removeItem(tokenKey(electionId))
+  } catch {
+    // Storage may be disabled; the election is already deleted on the server.
+  }
 }

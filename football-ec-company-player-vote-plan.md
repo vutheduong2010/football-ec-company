@@ -2,6 +2,8 @@
 
 > Trạng thái: Phase 1–3 đã hoàn thành; bốn migration Bình chọn đã áp dụng lên Supabase production. Giao diện triển khai qua GitHub Pages.
 
+> Bổ sung sau Phase 3: admin được xóa đợt đã hủy hoặc đã công bố sau khi xác nhận; đợt đang vận hành không thể xóa. Các migration `202612220005`–`202612220007` đã áp dụng lên Supabase production; giao diện triển khai qua GitHub Pages.
+
 ## 1. Mục tiêu và phạm vi
 
 Thêm mục **Bình chọn** vào website Football EC Company. Mỗi đợt bình chọn có tên riêng, danh sách ứng viên do admin chọn từ module **Thành viên**, người tham gia bình chọn là thành viên của đội. Người có số phiếu cao nhất ở vòng quyết định nhận danh hiệu **Cầu thủ chuyên cần**; có thể đồng giải nhất theo quy tắc hòa bên dưới.
@@ -56,7 +58,7 @@ Việc chọn tên diễn ra khi các thành viên cùng có mặt. Mỗi tên �
 
 ### Phase 1 — Nền tảng dữ liệu và bảo vệ lá phiếu
 
-**Trạng thái: đã hoàn thành trên local.** Migration `202612220001_player_voting_foundation.sql` cung cấp schema, RPC giao dịch và audit. Bộ pgTAP có 28 kiểm thử riêng cho nền tảng bình chọn.
+**Trạng thái: đã hoàn thành và triển khai production.** Migration `202612220001_player_voting_foundation.sql` cung cấp schema, RPC giao dịch và audit. Bộ pgTAP có 28 kiểm thử riêng cho nền tảng bình chọn.
 
 - Thiết kế migration cho các bảng, snapshot thành viên/ứng viên, trạng thái đợt/vòng, ràng buộc duy nhất và audit admin.
 - Xây RPC giao dịch cho tạo/mở/đóng đợt, nhận tên và cấp token phiên, gửi phiếu đúng một lần mỗi vòng; kiểm tra quyền, cấm tự vote, loại ứng viên đồng dẫn đầu khỏi tập cử tri vòng phụ và chặn đọc phiếu thô bằng RLS/grants.
@@ -66,7 +68,7 @@ Việc chọn tên diễn ra khi các thành viên cùng có mặt. Mỗi tên �
 
 ### Phase 2 — Giao diện tạo đợt và bỏ phiếu
 
-**Trạng thái: đã hoàn thành trên local.** Trang `/vote` hỗ trợ admin tạo/mở/đóng/mở lại/hủy đợt, chọn ứng viên, đặt lại phiên và xem nhật ký; thành viên nhận tên, bỏ phiếu, tiếp tục sau khi tải lại. Migration `202612220002_vote_read_api.sql` chỉ trả metadata, tiến độ và trạng thái phiên, không trả số phiếu từng ứng viên khi đang bình chọn.
+**Trạng thái: đã hoàn thành và triển khai production.** Trang `/vote` hỗ trợ admin tạo/mở/đóng/mở lại/hủy đợt, chọn ứng viên, đặt lại phiên và xem nhật ký; thành viên nhận tên, bỏ phiếu, tiếp tục sau khi tải lại. Migration `202612220002_vote_read_api.sql` chỉ trả metadata, tiến độ và trạng thái phiên, không trả số phiếu từng ứng viên khi đang bình chọn.
 
 - Thêm mục Bình chọn vào điều hướng; xây giao diện admin tạo đợt, tìm và chọn/bỏ ứng viên, mở/đóng/mở lại, xử lý tranh chấp tên và xem audit.
 - Xây luồng thành viên tìm hồ sơ, nhận tên, chọn ứng viên, xác nhận và tiếp tục trên cùng trình duyệt sau khi mở lại; admin dùng luồng bỏ phiếu như thành viên.
@@ -76,7 +78,7 @@ Việc chọn tên diễn ra khi các thành viên cùng có mặt. Mỗi tên �
 
 ### Phase 3 — Hòa phiếu, công bố và vận hành
 
-**Trạng thái: đã hoàn thành trên local.** Migration `202612220003_vote_results.sql` tổng hợp người dẫn đầu, mở vòng phụ, lưu người thắng và chỉ trả số phiếu từng ứng viên sau công bố; migration `202612220004_vote_joint_decision.sql` khóa trường hợp gửi lựa chọn đồng giải rỗng. Admin xác nhận mở vòng phụ sau khi đóng vòng để vẫn có thể mở lại vòng vừa đóng nếu thao tác nhầm. Khi từ ba người hòa nhưng không còn cử tri đủ điều kiện, admin có thể chọn công bố đồng giải hoặc hủy đợt; hệ thống không mở vòng không thể có phiếu.
+**Trạng thái: đã hoàn thành và triển khai production.** Migration `202612220003_vote_results.sql` tổng hợp người dẫn đầu, mở vòng phụ, lưu người thắng và chỉ trả số phiếu từng ứng viên sau công bố; migration `202612220004_vote_joint_decision.sql` khóa trường hợp gửi lựa chọn đồng giải rỗng. Admin xác nhận mở vòng phụ sau khi đóng vòng để vẫn có thể mở lại vòng vừa đóng nếu thao tác nhầm. Khi từ ba người hòa nhưng không còn cử tri đủ điều kiện, admin có thể chọn công bố đồng giải hoặc hủy đợt; hệ thống không mở vòng không thể có phiếu.
 
 - Xây tổng hợp ở database; sau khi đóng vòng chỉ tính nhóm đồng dẫn đầu và mở vòng phụ theo quy tắc từ ba người hòa, hoặc cho admin chọn vòng phụ/đồng giải nhất khi hai người hòa. Người đồng dẫn đầu không có quyền gửi phiếu trong vòng phụ.
 - Khóa thao tác sau công bố; trang kết quả hiển thị số phiếu, người thắng hoặc đồng giải, lịch sử các vòng và thời gian công bố; trước công bố không trả số phiếu qua API công khai.

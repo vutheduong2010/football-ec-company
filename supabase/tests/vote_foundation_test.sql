@@ -17,8 +17,8 @@ insert into public.players(id, name, seed, primary_position, is_active) values
   ('71000000-0000-4000-8000-000000000003', 'Voter C', 3, 'ST', true),
   ('71000000-0000-4000-8000-000000000004', 'Inactive', 3, 'CB', false);
 
-select is((select count(*) from pg_class where relname like 'vote_%' and relrowsecurity), 9::bigint,
-  'all nine voting tables have RLS enabled');
+select is((select count(*) from pg_class where relname like 'vote_%' and relrowsecurity), 10::bigint,
+  'all ten voting tables have RLS enabled');
 select is((select has_table_privilege('anon', 'public.vote_ballots', 'SELECT')), false,
   'anonymous users cannot read raw ballots');
 select is((select has_table_privilege('authenticated', 'public.vote_eligible_players', 'SELECT')), false,
