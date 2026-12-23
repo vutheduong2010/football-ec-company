@@ -113,10 +113,9 @@ export async function resetVoteClaim(electionId: string, playerId: string) {
   if (error) throw error
 }
 
-export async function cancelVoteElection(electionId: string, reason: string) {
+export async function cancelVoteElection(electionId: string) {
   const { error } = await requireSupabase().rpc('cancel_vote_election', {
     p_election_id: electionId,
-    p_reason: reason,
   })
   if (error) throw error
 }

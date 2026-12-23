@@ -89,7 +89,9 @@ Migration `202612220006_delete_cancelled_vote_order.sql` điều chỉnh thứ t
 
 Migration `202612220007_delete_published_vote.sql` mở rộng RPC thành `delete_vote_election`: admin có thể xóa đợt `cancelled` hoặc `published` sau xác nhận, còn đợt `draft`/`open`/`closed` bị từ chối. Khi xóa đợt đã công bố, RPC dọn người thắng, phiếu và vòng trước khi xóa đợt; audit riêng ghi trạng thái trước khi xóa. Ba migration `005`–`007` đã áp dụng lên production.
 
-Triển khai một môi trường mới cho mục Bình chọn theo đúng thứ tự migration `001`–`007`, sau đó deploy frontend. Trước khi áp dụng migration, chạy `npx supabase test db` trên local và kiểm tra mục Bình chọn bằng admin lẫn viewer. Không dùng `db reset` trên production.
+Migration `202612230001_cancel_vote_without_reason.sql` cho phép admin hủy đợt bằng xác nhận mà không cần nhập lý do. RPC vẫn nhận tham số lý do tùy chọn để tương thích client cũ và luôn ghi sự kiện `cancel` vào nhật ký quản trị. Migration này đã áp dụng lên production.
+
+Triển khai một môi trường mới cho mục Bình chọn theo đúng thứ tự migration từ `202612220001` đến `202612230001`, sau đó deploy frontend. Trước khi áp dụng migration, chạy `npx supabase test db` trên local và kiểm tra mục Bình chọn bằng admin lẫn viewer. Không dùng `db reset` trên production.
 
 ## 6. Kiểm tra trước khi dùng production
 

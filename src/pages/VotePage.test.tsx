@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth'
 import { usePlayers } from '../hooks/usePlayers'
 import {
   castVote,
+  cancelVoteElection,
   claimVoteIdentity,
   createVoteElection,
   deleteVoteElection,
@@ -25,6 +26,7 @@ vi.mock('../features/vote/voteService', async (importOriginal) => {
     listVoteElections: vi.fn(),
     claimVoteIdentity: vi.fn(),
     castVote: vi.fn(),
+    cancelVoteElection: vi.fn(),
     createVoteElection: vi.fn(),
     deleteVoteElection: vi.fn(),
     readVoteSession: vi.fn(),
@@ -98,6 +100,7 @@ describe('VotePage', () => {
     vi.mocked(listVoteElections).mockResolvedValue([election])
     vi.mocked(claimVoteIdentity).mockResolvedValue('a'.repeat(64))
     vi.mocked(castVote).mockResolvedValue(undefined)
+    vi.mocked(cancelVoteElection).mockResolvedValue(undefined)
     vi.mocked(createVoteElection).mockResolvedValue('new-vote')
     vi.mocked(deleteVoteElection).mockResolvedValue(undefined)
     vi.mocked(readVoteSession).mockResolvedValue(null)
@@ -281,6 +284,55 @@ describe('VotePage', () => {
     render(<VotePage />)
     await user.click(await screen.findByRole('button', { name: 'Mở vòng phụ' }))
     await waitFor(() => expect(startVoteRunoff).toHaveBeenCalledWith('vote-1'))
+  })
+
+  it('shows tied leaders to admin before the runoff or joint winner decision', async () => {
+    vi.mocked(useAuth).mockReturnValue({ isAdmin: true, isConfigured: true } as ReturnType<
+      typeof useAuth
+    >)
+    vi.mocked(listVoteElections).mockResolvedValue([
+      {
+        ...election,
+        status: 'closed',
+        roundStatus: 'closed',
+        decision: 'two_way_tie',
+        topCandidates: ['player-1', 'player-2'],
+      },
+    ])
+    render(<VotePage />)
+
+    const leaders = await screen.findByText('Nhóm đồng dẫn đầu')
+    const leaderCard = leaders.parentElement!
+    expect(within(leaderCard).getByText('Minh')).toBeVisible()
+    expect(within(leaderCard).getByText('Dương')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Mở vòng phụ' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Công bố đồng giải nhất' })).toBeVisible()
+    expect(screen.queryByText(/\d+ phiếu/)).not.toBeInTheDocument()
+  })
+
+  it('places admin controls after voting and confirms cancellation without a reason', async () => {
+    vi.mocked(useAuth).mockReturnValue({ isAdmin: true, isConfigured: true } as ReturnType<
+      typeof useAuth
+    >)
+    vi.mocked(listVoteElections).mockResolvedValueOnce([election]).mockResolvedValue([])
+    const prompt = vi.spyOn(window, 'prompt')
+    const user = userEvent.setup()
+    render(<VotePage />)
+
+    const closeButton = await screen.findByRole('button', { name: 'Đóng vòng' })
+    const cancelButton = screen.getByRole('button', { name: 'Hủy đợt bình chọn' })
+    const createHeading = screen.getByRole('heading', { name: 'Tạo đợt bình chọn mới' })
+    expect(
+      closeButton.compareDocumentPosition(createHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      cancelButton.compareDocumentPosition(createHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+
+    await user.click(cancelButton)
+    await waitFor(() => expect(cancelVoteElection).toHaveBeenCalledWith('vote-1'))
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('Hủy đợt'))
+    expect(prompt).not.toHaveBeenCalled()
   })
 
   it('viewer không có nút xóa đợt đã hủy', async () => {

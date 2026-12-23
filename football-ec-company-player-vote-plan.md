@@ -4,6 +4,8 @@
 
 > Bổ sung sau Phase 3: admin được xóa đợt đã hủy hoặc đã công bố sau khi xác nhận; đợt đang vận hành không thể xóa. Các migration `202612220005`–`202612220007` đã áp dụng lên Supabase production; giao diện triển khai qua GitHub Pages.
 
+> Điều chỉnh giao diện: sau khi đóng vòng, admin thấy tên và ảnh nhóm đồng dẫn đầu trước khi quyết định mở vòng phụ hoặc công bố đồng giải; số phiếu từng ứng viên vẫn chỉ công khai sau khi công bố. Trên điện thoại, điều khiển đóng vòng/hủy đợt nằm ngay dưới khu vực bỏ phiếu, trước form tạo đợt mới. Hủy đợt chỉ cần xác nhận, không cần nhập lý do; thao tác vẫn được ghi audit. Migration `202612230001` đã áp dụng lên production.
+
 ## 1. Mục tiêu và phạm vi
 
 Thêm mục **Bình chọn** vào website Football EC Company. Mỗi đợt bình chọn có tên riêng, danh sách ứng viên do admin chọn từ module **Thành viên**, người tham gia bình chọn là thành viên của đội. Người có số phiếu cao nhất ở vòng quyết định nhận danh hiệu **Cầu thủ chuyên cần**; có thể đồng giải nhất theo quy tắc hòa bên dưới.

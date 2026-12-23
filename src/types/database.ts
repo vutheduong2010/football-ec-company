@@ -163,7 +163,7 @@ export type Database = {
         Returns: boolean
       }
       cancel_vote_election: {
-        Args: { p_election_id: string; p_reason: string }
+        Args: { p_election_id: string; p_reason?: string | null }
         Returns: boolean
       }
       delete_vote_election: { Args: { p_election_id: string }; Returns: boolean }

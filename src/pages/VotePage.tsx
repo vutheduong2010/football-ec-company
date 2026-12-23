@@ -491,7 +491,7 @@ export function VotePage() {
       {isLoading || playersLoading ? (
         <StatusState type="loading" />
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className={isAdmin ? 'grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]' : 'grid gap-6'}>
           <div className="min-w-0 space-y-5">
             {elections.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Các đợt bình chọn">
@@ -805,7 +805,7 @@ export function VotePage() {
             )}
           </div>
 
-          <div className={isAdmin ? 'order-first space-y-5 xl:order-last' : 'space-y-5'}>
+          <div className={isAdmin ? 'space-y-5' : 'hidden'}>
             {isAdmin && (
               <Card className="p-5 sm:p-6">
                 <div className="flex items-center gap-3">
@@ -817,7 +817,191 @@ export function VotePage() {
                     <p className="text-xs text-slate-500">Chỉ tài khoản admin thao tác được</p>
                   </div>
                 </div>
-                <form onSubmit={(event) => void createElection(event)} className="mt-5 space-y-4">
+                {election && (
+                  <div className="mt-6 space-y-3 border-t border-white/8 pt-5">
+                    <p className="text-sm font-bold text-white">Điều khiển: {election.title}</p>
+                    {election.status === 'draft' && (
+                      <Button
+                        className="w-full"
+                        disabled={isBusy}
+                        onClick={() =>
+                          void act(() => openVoteElection(election.id), 'Đợt bình chọn đã mở.')
+                        }
+                      >
+                        Mở bình chọn
+                      </Button>
+                    )}
+                    {election.status === 'open' && (
+                      <Button
+                        variant="secondary"
+                        className="w-full"
+                        disabled={isBusy}
+                        onClick={() => {
+                          const reason = window.prompt('Lý do đóng vòng (có thể để trống):', '')
+                          if (reason !== null)
+                            void act(
+                              () => closeVoteRound(election.id, reason),
+                              'Đã đóng vòng bình chọn.',
+                            )
+                        }}
+                      >
+                        <LockKeyhole className="size-4" /> Đóng vòng
+                      </Button>
+                    )}
+                    {election.status === 'closed' && (
+                      <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm leading-6 text-amber-100">
+                        {election.decision
+                          ? decisionLabels[election.decision]
+                          : 'Đang xác định kết quả vòng.'}
+                      </div>
+                    )}
+                    {election.status === 'closed' &&
+                      election.decision !== 'no_votes' &&
+                      election.topCandidates.length > 0 && (
+                        <div className="rounded-xl border border-brand-400/20 bg-brand-400/6 p-4">
+                          <p className="text-xs font-black uppercase tracking-wider text-brand-300">
+                            {election.topCandidates.length > 1
+                              ? 'Nhóm đồng dẫn đầu'
+                              : 'Người dẫn đầu'}
+                          </p>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {election.topCandidates.map((playerId) => {
+                              const player = playerById.get(playerId)
+                              const snapshot = election.candidates.find(
+                                (candidate) => candidate.playerId === playerId,
+                              )?.name
+                              return (
+                                <span
+                                  key={playerId}
+                                  className="flex min-w-0 items-center gap-2 rounded-full border border-brand-400/20 bg-ink-950/50 py-1 pl-1 pr-3 text-sm font-bold text-white"
+                                >
+                                  <PlayerAvatar
+                                    src={player?.avatarUrl}
+                                    className="size-8 rounded-full"
+                                  />
+                                  <span className="max-w-36 truncate">
+                                    {memberLabel(player, snapshot)}
+                                  </span>
+                                </span>
+                              )
+                            })}
+                          </div>
+                          <p className="mt-3 text-xs text-slate-400">
+                            Số phiếu từng người chỉ hiển thị sau khi công bố kết quả.
+                          </p>
+                        </div>
+                      )}
+                    {election.status === 'closed' && election.decision === 'single_winner' && (
+                      <Button
+                        className="w-full"
+                        disabled={isBusy}
+                        onClick={() => {
+                          if (window.confirm('Công bố kết quả? Sau đó không thể mở lại bình chọn.'))
+                            void act(
+                              () => publishVoteElection(election.id),
+                              'Đã công bố kết quả bình chọn.',
+                            )
+                        }}
+                      >
+                        <Trophy className="size-4" /> Công bố người thắng
+                      </Button>
+                    )}
+                    {election.status === 'closed' &&
+                      ['two_way_tie', 'runoff_required'].includes(election.decision ?? '') && (
+                        <Button
+                          className="w-full"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void act(
+                              () => startVoteRunoff(election.id),
+                              'Đã mở vòng phụ. Những người đồng dẫn đầu không được bỏ phiếu vòng này.',
+                            )
+                          }
+                        >
+                          <RotateCcw className="size-4" /> Mở vòng phụ
+                        </Button>
+                      )}
+                    {election.status === 'closed' &&
+                      ['two_way_tie', 'no_runoff_voters'].includes(election.decision ?? '') && (
+                        <Button
+                          variant="secondary"
+                          className="w-full"
+                          disabled={isBusy}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Công bố đồng giải nhất cho ${election.topCandidates.length} cầu thủ? Sau đó không thể mở lại.`,
+                              )
+                            )
+                              void act(
+                                () => publishVoteElection(election.id, true),
+                                'Đã công bố đồng giải nhất.',
+                              )
+                          }}
+                        >
+                          <Medal className="size-4" /> Công bố đồng giải nhất
+                        </Button>
+                      )}
+                    {election.status === 'closed' && (
+                      <Button
+                        variant="secondary"
+                        className="w-full"
+                        disabled={isBusy}
+                        onClick={() =>
+                          void act(
+                            () => reopenVoteRound(election.id),
+                            'Đã mở lại vòng bình chọn. Phiếu cũ vẫn được giữ nguyên.',
+                          )
+                        }
+                      >
+                        <RotateCcw className="size-4" /> Mở lại vòng
+                      </Button>
+                    )}
+                    {['draft', 'open', 'closed'].includes(election.status) && (
+                      <Button
+                        variant="danger"
+                        className="w-full"
+                        disabled={isBusy}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Hủy đợt "${election.title}"? Phiếu sẽ không được công bố và đợt này không thể mở lại.`,
+                            )
+                          )
+                            void act(() => cancelVoteElection(election.id), 'Đã hủy đợt bình chọn.')
+                        }}
+                      >
+                        Hủy đợt bình chọn
+                      </Button>
+                    )}
+                    <details className="rounded-xl border border-white/8 bg-white/4 p-3">
+                      <summary className="cursor-pointer text-xs font-bold text-slate-400 focus-ring">
+                        Xem {election.candidates.length} ứng viên của đợt
+                      </summary>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {election.candidates.map((candidate) => (
+                          <span
+                            key={candidate.playerId}
+                            className="flex min-w-0 items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pl-1 pr-3 text-xs font-bold text-slate-200"
+                          >
+                            <PlayerAvatar
+                              src={playerById.get(candidate.playerId)?.avatarUrl}
+                              className="size-7 rounded-full"
+                            />
+                            <span className="max-w-40 truncate">
+                              {memberLabel(playerById.get(candidate.playerId), candidate.name)}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    </details>
+                  </div>
+                )}
+                <form
+                  onSubmit={(event) => void createElection(event)}
+                  className="mt-6 space-y-4 border-t border-white/8 pt-5"
+                >
+                  <h3 className="font-black text-white">Tạo đợt bình chọn mới</h3>
                   <label className="block">
                     <span className="mb-2 block text-sm font-bold text-slate-300">
                       Tên đợt bình chọn
@@ -903,153 +1087,6 @@ export function VotePage() {
                     <Medal className="size-4" /> Tạo đợt bình chọn
                   </Button>
                 </form>
-                {election && (
-                  <div className="mt-6 space-y-3 border-t border-white/8 pt-5">
-                    <p className="text-sm font-bold text-white">Điều khiển: {election.title}</p>
-                    <div className="rounded-xl border border-white/8 bg-white/4 p-3">
-                      <p className="text-xs font-bold text-slate-400">
-                        {election.candidates.length} ứng viên
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {election.candidates.map((candidate) => (
-                          <span
-                            key={candidate.playerId}
-                            className="flex min-w-0 items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pl-1 pr-3 text-xs font-bold text-slate-200"
-                          >
-                            <PlayerAvatar
-                              src={playerById.get(candidate.playerId)?.avatarUrl}
-                              className="size-7 rounded-full"
-                            />
-                            <span className="max-w-40 truncate">
-                              {memberLabel(playerById.get(candidate.playerId), candidate.name)}
-                            </span>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    {election.status === 'draft' && (
-                      <Button
-                        className="w-full"
-                        disabled={isBusy}
-                        onClick={() =>
-                          void act(() => openVoteElection(election.id), 'Đợt bình chọn đã mở.')
-                        }
-                      >
-                        Mở bình chọn
-                      </Button>
-                    )}
-                    {election.status === 'open' && (
-                      <Button
-                        variant="secondary"
-                        className="w-full"
-                        disabled={isBusy}
-                        onClick={() => {
-                          const reason = window.prompt('Lý do đóng vòng (có thể để trống):', '')
-                          if (reason !== null)
-                            void act(
-                              () => closeVoteRound(election.id, reason),
-                              'Đã đóng vòng bình chọn.',
-                            )
-                        }}
-                      >
-                        <LockKeyhole className="size-4" /> Đóng vòng
-                      </Button>
-                    )}
-                    {election.status === 'closed' && (
-                      <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm leading-6 text-amber-100">
-                        {election.decision
-                          ? decisionLabels[election.decision]
-                          : 'Đang xác định kết quả vòng.'}
-                      </div>
-                    )}
-                    {election.status === 'closed' && election.decision === 'single_winner' && (
-                      <Button
-                        className="w-full"
-                        disabled={isBusy}
-                        onClick={() => {
-                          if (window.confirm('Công bố kết quả? Sau đó không thể mở lại bình chọn.'))
-                            void act(
-                              () => publishVoteElection(election.id),
-                              'Đã công bố kết quả bình chọn.',
-                            )
-                        }}
-                      >
-                        <Trophy className="size-4" /> Công bố người thắng
-                      </Button>
-                    )}
-                    {election.status === 'closed' &&
-                      ['two_way_tie', 'runoff_required'].includes(election.decision ?? '') && (
-                        <Button
-                          className="w-full"
-                          disabled={isBusy}
-                          onClick={() =>
-                            void act(
-                              () => startVoteRunoff(election.id),
-                              'Đã mở vòng phụ. Những người đồng dẫn đầu không được bỏ phiếu vòng này.',
-                            )
-                          }
-                        >
-                          <RotateCcw className="size-4" /> Mở vòng phụ
-                        </Button>
-                      )}
-                    {election.status === 'closed' &&
-                      ['two_way_tie', 'no_runoff_voters'].includes(election.decision ?? '') && (
-                        <Button
-                          variant="secondary"
-                          className="w-full"
-                          disabled={isBusy}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                `Công bố đồng giải nhất cho ${election.topCandidates.length} cầu thủ? Sau đó không thể mở lại.`,
-                              )
-                            )
-                              void act(
-                                () => publishVoteElection(election.id, true),
-                                'Đã công bố đồng giải nhất.',
-                              )
-                          }}
-                        >
-                          <Medal className="size-4" /> Công bố đồng giải nhất
-                        </Button>
-                      )}
-                    {election.status === 'closed' && (
-                      <Button
-                        variant="secondary"
-                        className="w-full"
-                        disabled={isBusy}
-                        onClick={() =>
-                          void act(
-                            () => reopenVoteRound(election.id),
-                            'Đã mở lại vòng bình chọn. Phiếu cũ vẫn được giữ nguyên.',
-                          )
-                        }
-                      >
-                        <RotateCcw className="size-4" /> Mở lại vòng
-                      </Button>
-                    )}
-                    {['draft', 'open', 'closed'].includes(election.status) && (
-                      <Button
-                        variant="danger"
-                        className="w-full"
-                        disabled={isBusy}
-                        onClick={() => {
-                          const reason = window.prompt('Nhập lý do hủy đợt bình chọn:')
-                          if (
-                            reason?.trim() &&
-                            window.confirm('Hủy đợt này? Không thể mở lại sau khi hủy.')
-                          )
-                            void act(
-                              () => cancelVoteElection(election.id, reason.trim()),
-                              'Đã hủy đợt bình chọn.',
-                            )
-                        }}
-                      >
-                        Hủy đợt bình chọn
-                      </Button>
-                    )}
-                  </div>
-                )}
               </Card>
             )}
             {isAdmin && election && election.voters.length > 0 && (

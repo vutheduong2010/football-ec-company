@@ -58,8 +58,8 @@ set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"74000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 select lives_ok(
-  $$select public.cancel_vote_election(current_setting('test.delete_election')::uuid, 'Created by mistake')$$,
-  'admin cancels the election');
+  $$select public.cancel_vote_election(current_setting('test.delete_election')::uuid)$$,
+  'admin cancels the election without providing a reason');
 select lives_ok(
   $$select public.delete_vote_election(current_setting('test.delete_election')::uuid)$$,
   'admin deletes the cancelled election');
